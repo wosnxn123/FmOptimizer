@@ -19,11 +19,13 @@
 
 ## 2. 红线原则
 
-三条硬红线为不可协商的设计约束，其中两条是硬编码保证（无可配置键）：
+硬红线为不可协商的设计约束，由 `safety/SafetyGuard.java` 以文档式标记类固化（无开关可关闭）：
 
 1. **不清理实体**——由 `safety.forbid-entity-removal` 门控（默认 `true`）。门控开启时，即使 `item-merge` / `xp-merge` 被开启，也会在启动时被强制禁用并输出告警日志；
-2. **不降低刷怪上限**——本插件不写入任何 spawn 配置；
-3. **不修改红石 / 漏斗时序**——本插件不触碰 `redstone-implementation`、`ticks-per.hopper-*` 等。
+2. **不降低刷怪上限 / 收紧 despawn**——本插件不写入任何 spawn 配置；
+3. **不修改红石 / 漏斗 / 活塞时序**——不监听 `BlockRedstoneEvent` / `Piston*`，不触碰 `redstone-implementation`、`ticks-per.hopper-*` 等；
+4. **不破坏区块加载器 / 刷怪塔**——卸载前检查强制加载与玩家距离，预生成永远跳过强制加载区块；
+5. **不修改村民 / 农场机制**——不触碰 `randomTickSpeed`、村民 tick 频率、铁傀儡生成条件等。
 
 监控模块「只采样、只告警、绝不清理」；唯一会移除实体的代码路径（合并模块）默认关闭，且必须显式解锁门控才能生效。
 
@@ -273,6 +275,7 @@ FmOptimizer/
     │   ├── command/FmOptCommand.java       # 统一命令 /fmopt
     │   ├── config/PluginConfig.java        # 配置读取、钳制与红线门控
     │   ├── listener/WorldListener.java     # 视距上限 / 游戏规则白名单 / 卸载事件转发
+    │   ├── safety/SafetyGuard.java         # 红线保证（硬编码文档式标记类）
     │   ├── task/
     │   │   ├── MonitoringTask.java         # 只读监控（TPS / 实体 / 物品告警）
     │   │   ├── SmartUnloadTask.java        # 智能卸载

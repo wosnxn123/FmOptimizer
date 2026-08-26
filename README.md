@@ -71,6 +71,8 @@ FmOptimizer/
     │   │   └── PluginConfig.java           # 配置读取、钳制与红线门控
     │   ├── listener/
     │   │   └── WorldListener.java          # 视距上限 / 游戏规则白名单 / 卸载事件转发
+    │   ├── safety/
+    │   │   └── SafetyGuard.java            # 红线保证（硬编码文档式标记类）
     │   ├── task/
     │   │   ├── MonitoringTask.java         # 只读监控（TPS / 实体 / 物品告警）
     │   │   ├── SmartUnloadTask.java        # 智能卸载
