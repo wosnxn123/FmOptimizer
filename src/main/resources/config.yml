@@ -1,0 +1,82 @@
+# ============================================================
+# FmOptimizer 配置文件
+# 纯净优化插件：不清理实体、不修改红石时序、不降低刷怪上限。
+# 修改后执行 /fmopt reload 重载。
+# ============================================================
+
+# 说明：本插件没有全局总开关；各模块由各自的 enabled 键控制
+# （monitoring.enabled、optimizations.*.enabled 等）。safety.forbid-entity-removal 是唯一的红线门控键。
+
+# ---------- 只读监控 ----------
+# 仅采样与告警，绝不清理任何实体。
+monitoring:
+  enabled: true
+  tps-warn-threshold: 18.0        # 1 分钟 TPS 低于此值告警
+  entity-warn-threshold: 5000     # 单世界实体数超过此值告警（只读，不清理）
+  item-entity-warn-threshold: 1500 # 掉落物品实体超过此值告警（0=禁用）；每 6× 采样间隔扫描一次
+  broadcast-to-admins: true       # 告警同时广播给持有 fmopt.alerts 权限的在线玩家（控制台日志始终输出）
+  sample-interval-ticks: 200      # 采样间隔（tick，20 tick = 1 秒）
+
+# ---------- 主动优化模块 ----------
+optimizations:
+  chunk:
+    # 预生成辅助：默认手动触发（/fmopt pregen <world> [radius]）。
+    # 也可将 enabled 设为 true，在启动时按下方 worlds/radius-blocks 自动预生成。
+    pregen:
+      enabled: false              # 是否在启动时自动预生成
+      worlds: [ "world" ]         # 自动预生成的世界
+      radius-blocks: 5000         # 自动预生成半径（方块，最多 8192）
+      blocks-per-tick: 1          # 每 tick 提交的异步生成区块数上限（保守限速）
+      skip-force-loaded: true     # 永远跳过强制加载（区块加载器）区块
+      skip-with-players: true     # 跳过玩家附近区块
+      unload-after: true          # 完成后安全卸载（跳过加载器、插件 ticket、玩家附近及 tick 方块实体区块）
+    # 智能卸载：仅在绝对安全的条件下卸载空区块。
+    # 永不卸载：强制加载区块、出生点区块、玩家视距内区块、含漏斗/刷怪笼/活塞等 tick 方块实体的区块。
+    smart-unload:
+      enabled: true
+      delay-ticks: 1200           # 区块满足条件后延迟 60 秒再卸载（1200 tick = 60 秒）
+      min-distance-blocks: 96     # 距最近玩家至少 96 格（实际按玩家视距+2 区块保护）
+      never-unload-force-loaded: true                  # 永不卸载强制加载区块
+      never-unload-ticking-block-entities: true        # 永不卸载含 tick 方块实体的区块
+      max-unloads-per-run: 16     # 每轮最多卸载数（限速，防止本任务拖慢服务器）
+  player:
+    # 按 TPS 动态调整模拟距离（默认关闭）。开启会缩小玩家周围实体 tick 范围，
+    # 可能暂停依赖玩家模拟范围的刷怪塔、实体农场或其他机器；生电服应保持关闭，
+    # 除非已在独立副本完成代表性农场回归测试。强制加载区块不受该玩家距离设置影响。
+    adaptive-simulation-distance:
+      enabled: false              # 生电保护默认关闭
+      min: 4                       # 仍可能低于某些机器所需范围，请按机器实测
+      max: 8
+    # 视距上限（纯客户端加载范围，不影响 tick 与机制）
+    view-distance-cap:
+      enabled: true
+      max: 10
+  entity:
+    # 掉落物合并（默认关！会合并物品实体，可能影响分类机/水流；且受下方红线门控）
+    item-merge:
+      enabled: false
+      radius: 2.5                 # 合并半径（格）
+      skip-in-water: true         # 跳过水流中的物品
+      skip-above-hopper: true     # 跳过漏斗上方的物品
+    # 经验球合并（默认关，影响经验吸收节奏）
+    xp-merge:
+      enabled: false
+      radius: 3.0
+  gamerules:
+    # 特性开关白名单：true = 保持原版（不修改）；false = 关闭。
+    # 注意：random-tick-speed 永不暴露（红线，影响作物/刷怪）。
+    do-fire-tick: true
+    do-weather-cycle: true
+    do-daylight-cycle: true
+  tasks:
+    # TPS 低时自动拉长插件自身任务周期（只影响本插件任务，不影响原版 tick）
+    dynamic-period: true
+
+# ---------- 红线保护 ----------
+# 默认全部开启。forbid-entity-removal=true 时，即使上面开启 item-merge/xp-merge 也会被强制禁用。
+# 只有在明确知晓后果（例如完全不用物品分类机）时才应改为 false 来解锁合并模块。
+safety:
+  forbid-entity-removal: true        # 禁止任何实体移除（含合并模块）；false 解锁 item-merge/xp-merge（需知晓后果）
+  # 以下红线为硬编码保证（无可配置键，注释仅为说明）：
+  # - 禁止降低刷怪上限（本插件不写入 spawn 配置）
+  # - 禁止修改红石/漏斗时序（本插件不触碰 redstone-implementation、ticks-per.hopper-* 等）

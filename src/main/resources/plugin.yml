@@ -1,0 +1,41 @@
+name: FmOptimizer
+version: 1.0.0
+main: dev.fm.optimizer.FmOptimizerPlugin
+api-version: '26.1'
+folia-supported: true
+description: Paper/Folia 通用纯净优化插件——不清理实体、不破坏红石时序，只做安全优化。
+author: Fm
+
+commands:
+  fmopt:
+    description: FmOptimizer 统一命令（管理员专用）
+    permission: fmopt.use
+    permission-message: 未知命令。输入 "/help" 获取帮助。
+    usage: |
+      /fmopt status - 查看 TPS / 平均 tick / 内存 / 世界负载
+      /fmopt reload - 重载配置
+      /fmopt pregen <world> [radius] - 开始预生成（半径单位：区块）
+      /fmopt pregen stop - 停止预生成
+      /fmopt pregen status - 查看预生成进度
+      /fmopt report - 生成诊断报告
+      /fmopt help - 显示帮助
+
+permissions:
+  fmopt.use:
+    description: 允许看到/执行 /fmopt 命令本身（伞权限）
+    default: op
+  fmopt.status:
+    description: 允许查看服务器状态
+    default: op
+  fmopt.reload:
+    description: 允许重载配置
+    default: op
+  fmopt.pregen:
+    description: 允许启动/停止预生成
+    default: op
+  fmopt.report:
+    description: 允许生成诊断报告
+    default: op
+  fmopt.alerts:
+    description: 接收监控告警在线广播
+    default: op
