@@ -23,7 +23,7 @@ FmOptimizer 是 Paper / Folia 服务端的纯净优化插件。它由一个单�
 
 ## 安装
 
-1. 将 `FmOptimizer-1.0.0.jar` 放入服务端 `plugins/` 目录；
+1. 将 `FmOptimizer-1.1.0.jar` 放入服务端 `plugins/` 目录；
 2. 首次启动自动生成 `plugins/FmOptimizer/config.yml`；
 3. 管理员在游戏内或控制台执行 `/fmopt status` 即可查看当前状态。
 
@@ -33,7 +33,7 @@ FmOptimizer 是 Paper / Folia 服务端的纯净优化插件。它由一个单�
 
 | 你想 | 操作 |
 | --- | --- |
-| 看 TPS / 内存 / 各世界负载 | `/fmopt status` |
+| 看 TPS / 内存 / 各世界负载 / 累计卸载区块数 | `/fmopt status` |
 | 出一份完整诊断报告 | `/fmopt report` |
 | 预生成出生点周围区域 | `/fmopt pregen world 500`（半径单位：区块，默认 500，最大 512） |
 | 查看 / 停止预生成 | `/fmopt pregen status` / `/fmopt pregen stop` |

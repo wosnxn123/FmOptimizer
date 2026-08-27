@@ -13,6 +13,8 @@ import org.bukkit.Bukkit;
 import org.bukkit.World;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.util.concurrent.atomic.AtomicLong;
+
 /**
  * FmOptimizer 主类（Paper / Folia 双兼容）。
  *
@@ -32,6 +34,8 @@ public final class FmOptimizerPlugin extends JavaPlugin {
     private ScheduledTask monitoringHandle;
     private ScheduledTask smartUnloadHandle;
     private volatile SmartUnloadTask smartUnloadTask;
+    /** 自插件启用以来确认卸载的区块数（reload 不清零）；区域线程并发累加。 */
+    private final AtomicLong unloadedChunks = new AtomicLong();
     private ScheduledTask adaptiveSimulationHandle;
     private ScheduledTask mergeHandle;
     private PregenTask pregenTask;
@@ -147,6 +151,16 @@ public final class FmOptimizerPlugin extends JavaPlugin {
     /** 当前智能卸载任务实例（未启用时为 null）；供 WorldListener 转发卸载事件。 */
     public SmartUnloadTask getSmartUnloadTask() {
         return smartUnloadTask;
+    }
+
+    /** 由 {@link SmartUnloadTask} 在卸载确认后调用；可能来自任意区域线程。 */
+    public void noteChunkUnloaded() {
+        unloadedChunks.incrementAndGet();
+    }
+
+    /** 累计卸载区块数，供 /fmopt status 展示。 */
+    public long getUnloadedChunks() {
+        return unloadedChunks.get();
     }
 
     // ---------- 预生成管理 ----------

@@ -22,6 +22,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.util.StringUtil;
 
 import dev.fm.optimizer.FmOptimizerPlugin;
+import dev.fm.optimizer.config.PluginConfig;
 import dev.fm.optimizer.task.PregenTask;
 import dev.fm.optimizer.util.EntityCensus;
 import dev.fm.optimizer.util.FmText;
@@ -195,6 +196,18 @@ public final class FmOptCommand implements TabExecutor {
                     .append(FmText.mm("<gray> / 区块 </gray>"))
                     .append(Component.text(world.getLoadedChunks().length, NamedTextColor.YELLOW)));
         }
+
+        PluginConfig c = plugin.cfg();
+        sender.sendMessage(FmText.mm("<gray>智能卸载 </gray>")
+                .append(c.isSmartUnloadEnabled()
+                        ? FmText.mm("<green>开</green>")
+                        : FmText.mm("<red>关</red>"))
+                .append(FmText.mm("<gray> | 累计卸载 </gray>"))
+                .append(Component.text(plugin.getUnloadedChunks(), NamedTextColor.YELLOW))
+                .append(FmText.mm("<gray> 区块 | 卸载日志 </gray>"))
+                .append(c.isLogUnloads()
+                        ? FmText.mm("<green>开</green>")
+                        : FmText.mm("<dark_gray>关</dark_gray>")));
 
         PregenTask pregen = plugin.getActivePregen();
         if (pregen != null) {

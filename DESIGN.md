@@ -95,6 +95,8 @@
 
 **去重**：记录已派发卸载的区块坐标；服务器设置 `delay-chunk-unloads-by > 0` 时，同一区块在真正卸载前可能多次进入扫描，去重保证每个加载周期只卸载一次、不重复日志。
 
+**卸载日志与计数**：卸载确认（`unloadChunkRequest` 返回 `true`）后统一走一处记账——累计卸载数恒累加（原子计数器，可能来自任意区域线程），`/fmopt status` 展示；每条卸载日志由 `log-unloads` 门控，默认关闭，避免高卸载量时刷屏。
+
 ## 6. 预生成辅助
 
 以世界出生点为中心的方形区域，半径单位区块，范围 1～512（命令钳制；自动模式的 `radius-blocks` 钳制 16～8192 后换算）。
@@ -159,7 +161,7 @@
 
 | 指令 | 权限 | 说明 |
 | --- | --- | --- |
-| `/fmopt status` | `fmopt.status` | TPS / tick 耗时 / 内存 / 每世界实体与区块数 |
+| `/fmopt status` | `fmopt.status` | TPS / tick 耗时 / 内存 / 每世界实体与区块数 / 智能卸载开关与累计卸载区块数 |
 | `/fmopt reload` | `fmopt.reload` | 重载配置、重启任务、重新应用规则与视距上限 |
 | `/fmopt pregen <world> [radius]` | `fmopt.pregen` | 预生成（半径单位区块，默认 500，最大 512） |
 | `/fmopt pregen stop` / `status` | `fmopt.pregen` | 停止 / 查看进度 |
@@ -213,6 +215,7 @@ optimizations:
       never-unload-force-loaded: true                  # 永不卸载强制加载区块
       never-unload-ticking-block-entities: true        # 永不卸载含 tick 方块实体的区块
       max-unloads-per-run: 16     # 每轮最多卸载数（限速，防止本任务拖慢服务器）
+      log-unloads: false          # 每次卸载写一行控制台日志（默认关，避免刷屏；/fmopt status 始终显示累计卸载数）
   player:
     # 按 TPS 动态调整模拟距离（默认关闭）。开启会缩小玩家周围实体 tick 范围，
     # 可能暂停依赖玩家模拟范围的刷怪塔、实体农场或其他机器；生电服应保持关闭，

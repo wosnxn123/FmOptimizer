@@ -28,6 +28,7 @@ public final class PluginConfig {
     private boolean neverUnloadForceLoaded;
     private boolean neverUnloadTickingBlockEntities;
     private int maxUnloadsPerRun;
+    private boolean logUnloads;
 
     // chunk / pregen
     private boolean pregenAutoEnabled;
@@ -86,6 +87,7 @@ public final class PluginConfig {
         neverUnloadTickingBlockEntities = c.getBoolean(
                 "optimizations.chunk.smart-unload.never-unload-ticking-block-entities", true);
         maxUnloadsPerRun = Math.max(1, c.getInt("optimizations.chunk.smart-unload.max-unloads-per-run", 16));
+        logUnloads = c.getBoolean("optimizations.chunk.smart-unload.log-unloads", false);
 
         pregenAutoEnabled = c.getBoolean("optimizations.chunk.pregen.enabled", false);
         pregenWorlds = c.getStringList("optimizations.chunk.pregen.worlds");
@@ -177,6 +179,11 @@ public final class PluginConfig {
 
     public int getMaxUnloadsPerRun() {
         return maxUnloadsPerRun;
+    }
+
+    /** 每次卸载是否写一行控制台日志（默认关，避免刷屏；计数始终统计）。 */
+    public boolean isLogUnloads() {
+        return logUnloads;
     }
 
     public boolean isPregenAutoEnabled() {

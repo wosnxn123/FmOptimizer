@@ -8,6 +8,10 @@ $srcs = (Get-ChildItem "$root\src\main\java" -Recurse -Filter *.java).FullName
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 Copy-Item "$root\src\main\resources\config.yml" "$root\target\classes\config.yml" -Force
 Copy-Item "$root\src\main\resources\plugin.yml" "$root\target\classes\plugin.yml" -Force
-& jar cf "$root\target\FmOptimizer-1.0.0.jar" -C "$root\target\classes" .
+$pom = New-Object System.Xml.XmlDocument
+$pom.Load("$root\pom.xml")
+$jarPath = "$root\target\$($pom.project.artifactId)-$($pom.project.version).jar"
+Remove-Item $jarPath -Force -ErrorAction SilentlyContinue
+& jar cf $jarPath -C "$root\target\classes" .
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 Write-Output "BUILD_OK"

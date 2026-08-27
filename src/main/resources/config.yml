@@ -39,6 +39,7 @@ optimizations:
       never-unload-force-loaded: true                  # 永不卸载强制加载区块
       never-unload-ticking-block-entities: true        # 永不卸载含 tick 方块实体的区块
       max-unloads-per-run: 16     # 每轮最多卸载数（限速，防止本任务拖慢服务器）
+      log-unloads: false          # 每次卸载写一行控制台日志（默认关，避免刷屏；/fmopt status 始终显示累计卸载数）
   player:
     # 按 TPS 动态调整模拟距离（默认关闭）。开启会缩小玩家周围实体 tick 范围，
     # 可能暂停依赖玩家模拟范围的刷怪塔、实体农场或其他机器；生电服应保持关闭，

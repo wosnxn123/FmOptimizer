@@ -203,9 +203,7 @@ public final class SmartUnloadTask {
             Bukkit.getRegionScheduler().execute(plugin, world, cx, cz, () -> {
                 if (chunk.isLoaded() && !EntityCensus.containsTickingTile(chunk, TICKING_TILE_TYPES)) {
                     if (world.unloadChunkRequest(cx, cz)) {
-                        plugin.getLogger().info(String.format(
-                                "SmartUnload：已卸载区块 [%d, %d]（世界 %s，连续空闲 %.1f 秒）",
-                                cx, cz, world.getName(), idleMs / 1000.0));
+                        noteUnloaded(world, cx, cz, idleMs, c);
                     }
                 }
             });
@@ -213,11 +211,25 @@ public final class SmartUnloadTask {
         }
         // Paper 异步安全卸载（默认保存数据）；失败也无害（下轮扫描重新评估）
         if (world.unloadChunkRequest(cx, cz)) {
-            plugin.getLogger().info(String.format(
-                    "SmartUnload：已卸载区块 [%d, %d]（世界 %s，连续空闲 %.1f 秒）",
-                    cx, cz, world.getName(), idleMs / 1000.0));
+            noteUnloaded(world, cx, cz, idleMs, c);
         }
         return true;
+    }
+
+    /**
+     * 卸载确认后的统一记账：计数恒累加（供 status 展示），日志按 {@code log-unloads} 开关输出。
+     *
+     * <p>可能在全局区域线程或区块所属区域线程被调用（见 {@link #tryUnload}），
+     * 故计数落在插件侧的原子计数器上。</p>
+     */
+    private void noteUnloaded(World world, int cx, int cz, long idleMs, PluginConfig c) {
+        plugin.noteChunkUnloaded();
+        if (!c.isLogUnloads()) {
+            return;
+        }
+        plugin.getLogger().info(String.format(
+                "SmartUnload：已卸载区块 [%d, %d]（世界 %s，连续空闲 %.1f 秒）",
+                cx, cz, world.getName(), idleMs / 1000.0));
     }
 
     private boolean hasPlayerNear(World world, int cx, int cz, PluginConfig c) {

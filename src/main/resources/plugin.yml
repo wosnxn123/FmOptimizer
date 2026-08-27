@@ -1,5 +1,5 @@
 name: FmOptimizer
-version: 1.0.0
+version: 1.1.0
 main: dev.fm.optimizer.FmOptimizerPlugin
 api-version: '26.1'
 folia-supported: true
