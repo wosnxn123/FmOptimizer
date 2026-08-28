@@ -23,7 +23,7 @@ FmOptimizer 是 Paper / Folia 服务端的纯净优化插件。它由一个单�
 
 ## 安装
 
-1. 将 `FmOptimizer-1.1.0.jar` 放入服务端 `plugins/` 目录；
+1. 将 `FmOptimizer-1.2.0.jar` 放入服务端 `plugins/` 目录；
 2. 首次启动自动生成 `plugins/FmOptimizer/config.yml`；
 3. 管理员在游戏内或控制台执行 `/fmopt status` 即可查看当前状态。
 
@@ -39,6 +39,21 @@ FmOptimizer 是 Paper / Folia 服务端的纯净优化插件。它由一个单�
 | 查看 / 停止预生成 | `/fmopt pregen status` / `/fmopt pregen stop` |
 | 应用配置修改 | `/fmopt reload` |
 | 在线接收监控告警 | 给管理员 `fmopt.alerts` 权限 |
+## PlaceholderAPI 占位符
+
+安装 PlaceholderAPI 后自动注册（软依赖，未安装时插件照常工作），identifier 为 `fmoptimizer`，可直接用于 TAB 的 tablist / 侧边栏 / BossBar。全部为服务器作用域，数据来自每 100 tick（5 秒）刷新一次的只读快照，异步刷新安全。
+
+| 占位符 | 含义 | 作用域 | 示例值 |
+| --- | --- | --- | --- |
+| `%fmoptimizer_mspt%` | 平均 tick 耗时（毫秒，两位小数） | 服务器 | `12.34` |
+| `%fmoptimizer_mspt_colored%` | 带颜色 MSPT（≤40 绿 / ≤50 黄 / 更高红） | 服务器 | `§a12.34` |
+| `%fmoptimizer_mode%` | 当前优化档位（随 TPS 动态降频：正常 / 节能 / 高负载） | 服务器 | `正常` |
+| `%fmoptimizer_chunks%` | 全服已加载区块总数 | 服务器 | `8642` |
+| `%fmoptimizer_entities%` | 全服实体总数 | 服务器 | `5310` |
+| `%fmoptimizer_unloaded_chunks%` | 累计安全卸载区块数（自插件启用以来） | 服务器 | `12893` |
+| `%fmoptimizer_simulation_distance%` | 自适应模拟距离当前目标值（模块未启用显示 `-`） | 服务器 | `8` |
+| `%fmoptimizer_pregen_percent%` | 预生成进度百分比（无任务显示 `-`） | 服务器 | `63` |
+| `%fmoptimizer_pregen_world%` | 正在预生成的世界名（无任务显示 `-`） | 服务器 | `world` |
 
 ## 文档
 
@@ -67,6 +82,8 @@ FmOptimizer/
     │   ├── FmOptimizerPlugin.java          # 主类：配置、任务与预生成管理
     │   ├── command/
     │   │   └── FmOptCommand.java           # 统一命令 /fmopt
+    │   ├── papi/
+    │   │   └── FmOptimizerPlaceholders.java # PlaceholderAPI 占位符扩展（软依赖）
     │   ├── config/
     │   │   └── PluginConfig.java           # 配置读取、钳制与红线门控
     │   ├── listener/

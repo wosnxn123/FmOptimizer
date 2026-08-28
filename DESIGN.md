@@ -278,6 +278,7 @@ FmOptimizer/
     │   ├── command/FmOptCommand.java       # 统一命令 /fmopt
     │   ├── config/PluginConfig.java        # 配置读取、钳制与红线门控
     │   ├── listener/WorldListener.java     # 视距上限 / 游戏规则白名单 / 卸载事件转发
+    │   ├── papi/FmOptimizerPlaceholders.java # PlaceholderAPI 占位符扩展（软依赖）
     │   ├── safety/SafetyGuard.java         # 红线保证（硬编码文档式标记类）
     │   ├── task/
     │   │   ├── MonitoringTask.java         # 只读监控（TPS / 实体 / 物品告警）
@@ -314,4 +315,27 @@ FmOptimizer/
 
 无自动化测试套件；核心行为依赖真实服务端的时序与线程模型，验证方式为双平台实测（Folia 26.2 与 Paper 26.2），验证点矩阵见[构建与测试](docs/构建与测试.md#测试)。
 
-**以上为与实现对齐的方案基线（v1.0）。**
+## 16. PlaceholderAPI 占位符
+
+软依赖集成：检测到 PlaceholderAPI 才注册 `dev.fm.optimizer.papi.FmOptimizerPlaceholders`
+（identifier `fmoptimizer`，`persist() = true`），未安装时插件照常启用；`onDisable` 注销。
+
+**异步安全约束**：TAB 在异步线程刷新占位符，因此 `onRequest(OfflinePlayer, String)` 只读
+主类中的 `volatile` 快照字段（MSPT、区块总数、实体总数、降频倍率、模拟距离目标）、
+`AtomicLong` 累计卸载计数与 `PregenTask` 的原子进度——绝不访问世界 / 实体 / 背包 API、
+不做 IO、不阻塞、不调用 `Bukkit.getOnlinePlayers()`。快照由全局区域线程上的定时任务
+每 100 tick（5 秒）刷新一次，只用监控任务已长期使用的线程安全只读统计 API
+（`getAverageTickTime` / `getTPS` / `getEntityCount` / `getLoadedChunks`）；注册成功才启动该任务。
+
+占位符一览（全部服务器作用域，未知参数返回 `null`，异常兜底返回 `null`）：
+
+| 占位符 | 含义 | 来源 |
+| --- | --- | --- |
+| `%fmoptimizer_mspt%` / `%fmoptimizer_mspt_colored%` | 平均 tick 耗时（彩色变体 ≤40 绿 / ≤50 黄 / 更高红） | 快照 `getAverageTickTime` |
+| `%fmoptimizer_mode%` | 优化档位（正常 / 节能 / 高负载） | 快照 `Tps.runInterval` 倍率 |
+| `%fmoptimizer_chunks%` / `%fmoptimizer_entities%` | 全服已加载区块 / 实体总数 | 快照逐世界求和 |
+| `%fmoptimizer_unloaded_chunks%` | 累计安全卸载区块数 | `AtomicLong` 直读（非快照） |
+| `%fmoptimizer_simulation_distance%` | 自适应模拟距离目标（未启用 `-`） | `AdaptiveSimulationTask` 每轮写入的 volatile |
+| `%fmoptimizer_pregen_percent%` / `%fmoptimizer_pregen_world%` | 预生成进度 / 世界（无任务 `-`） | `PregenTask` 原子进度直读（非快照） |
+
+**以上为与实现对齐的方案基线。**

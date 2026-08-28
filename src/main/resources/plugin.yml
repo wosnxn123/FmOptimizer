@@ -1,7 +1,8 @@
 name: FmOptimizer
-version: 1.1.0
+version: 1.2.0
 main: dev.fm.optimizer.FmOptimizerPlugin
 api-version: '26.1'
+softdepend: [PlaceholderAPI]
 folia-supported: true
 description: Paper/Folia 通用纯净优化插件——不清理实体、不破坏红石时序，只做安全优化。
 author: Fm
@@ -19,6 +20,7 @@ commands:
       /fmopt pregen status - 查看预生成进度
       /fmopt report - 生成诊断报告
       /fmopt help - 显示帮助
+# PlaceholderAPI（软依赖）：安装后提供 %fmoptimizer_*% 占位符（见 README）
 
 permissions:
   fmopt.use:

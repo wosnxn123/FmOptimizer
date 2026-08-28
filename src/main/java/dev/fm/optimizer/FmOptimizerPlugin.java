@@ -3,11 +3,13 @@ package dev.fm.optimizer;
 import dev.fm.optimizer.command.FmOptCommand;
 import dev.fm.optimizer.config.PluginConfig;
 import dev.fm.optimizer.listener.WorldListener;
+import dev.fm.optimizer.papi.FmOptimizerPlaceholders;
 import dev.fm.optimizer.task.AdaptiveSimulationTask;
 import dev.fm.optimizer.task.MergeTask;
 import dev.fm.optimizer.task.MonitoringTask;
 import dev.fm.optimizer.task.PregenTask;
 import dev.fm.optimizer.task.SmartUnloadTask;
+import dev.fm.optimizer.util.Tps;
 import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
@@ -38,7 +40,19 @@ public final class FmOptimizerPlugin extends JavaPlugin {
     private final AtomicLong unloadedChunks = new AtomicLong();
     private ScheduledTask adaptiveSimulationHandle;
     private ScheduledTask mergeHandle;
-    private PregenTask pregenTask;
+    /** 进行中的预生成任务；PlaceholderAPI 异步线程经 getActivePregen 读取，故 volatile。 */
+    private volatile PregenTask pregenTask;
+    // ---------- PlaceholderAPI 快照（异步线程只读这些字段，绝不直接碰世界 API） ----------
+    /** 平均 tick 耗时（毫秒）；-1 表示快照尚未刷新。 */
+    private volatile double papiMspt = -1.0;
+    private volatile long papiLoadedChunks = 0L;
+    private volatile long papiEntities = 0L;
+    /** 插件任务降频倍率快照（1/2/4），与 {@link Tps#runInterval(boolean)} 一致。 */
+    private volatile int papiRunInterval = 1;
+    /** 自适应模拟距离当前目标值（区块）；模块未启用时为 -1。 */
+    private volatile int simDistanceTarget = -1;
+    private ScheduledTask papiSnapshotHandle;
+    private FmOptimizerPlaceholders placeholders;
 
     public static FmOptimizerPlugin getInstance() {
         return instance;
@@ -67,12 +81,14 @@ public final class FmOptimizerPlugin extends JavaPlugin {
         getLogger().info("=== FmOptimizer 已启用 ===");
         getLogger().info("纯净优化模式：不清理实体、不修改红石时序、不降低刷怪上限。");
         getLogger().info("命令：/fmopt（status/reload/pregen/report/help，管理员专用，无权限玩家不可见）。");
+        registerPlaceholders();
     }
 
     @Override
     public void onDisable() {
         stopTasks();
         stopPregen();
+        unregisterPlaceholders();
         instance = null;
         getLogger().info("FmOptimizer 已禁用。");
     }
@@ -138,6 +154,7 @@ public final class FmOptimizerPlugin extends JavaPlugin {
             smartUnloadHandle = null;
         }
         smartUnloadTask = null;
+        simDistanceTarget = -1;
         if (adaptiveSimulationHandle != null) {
             adaptiveSimulationHandle.cancel();
             adaptiveSimulationHandle = null;
@@ -161,6 +178,88 @@ public final class FmOptimizerPlugin extends JavaPlugin {
     /** 累计卸载区块数，供 /fmopt status 展示。 */
     public long getUnloadedChunks() {
         return unloadedChunks.get();
+    }
+    // ---------- PlaceholderAPI 集成 ----------
+
+    /**
+     * PlaceholderAPI 软注册：未安装 PlaceholderAPI 时插件照常启用。
+     * 占位符求值只读 volatile 快照，因此注册成功后才启动快照刷新任务。
+     */
+    private void registerPlaceholders() {
+        if (!Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+            return;
+        }
+        try {
+            placeholders = new FmOptimizerPlaceholders(this);
+            placeholders.register();
+            // 快照刷新：全局区域线程，每 100 tick（5 秒）一次；只用线程安全的只读统计 API
+            // （getAverageTickTime / getTPS / getEntityCount / getLoadedChunks，监控任务已在用）。
+            papiSnapshotHandle = Bukkit.getGlobalRegionScheduler()
+                    .runAtFixedRate(this, t -> refreshPapiSnapshot(), 20L, 100L);
+            getLogger().info("已注册 PlaceholderAPI 占位符（%fmoptimizer_*%）。");
+        } catch (Throwable t) {
+            placeholders = null;
+            getLogger().warning("注册 PlaceholderAPI 占位符失败：" + t.getMessage());
+        }
+    }
+
+    private void unregisterPlaceholders() {
+        if (papiSnapshotHandle != null) {
+            papiSnapshotHandle.cancel();
+            papiSnapshotHandle = null;
+        }
+        if (placeholders != null) {
+            try {
+                placeholders.unregister();
+            } catch (Throwable t) {
+                getLogger().warning("注销 PlaceholderAPI 占位符失败：" + t.getMessage());
+            }
+            placeholders = null;
+        }
+    }
+
+    /** 刷新 PlaceholderAPI 快照（全局区域线程）：只做线程安全的只读统计，Folia / Paper 通用。 */
+    private void refreshPapiSnapshot() {
+        papiMspt = Bukkit.getServer().getAverageTickTime();
+        papiRunInterval = Tps.runInterval(pluginConfig.isDynamicPeriod());
+        long chunks = 0L;
+        long entities = 0L;
+        for (World world : Bukkit.getWorlds()) {
+            entities += world.getEntityCount();
+            chunks += world.getLoadedChunks().length;
+        }
+        papiLoadedChunks = chunks;
+        papiEntities = entities;
+    }
+
+    /** 快照：平均 tick 耗时（毫秒）；负值表示尚未刷新。 */
+    public double getPapiMspt() {
+        return papiMspt;
+    }
+
+    /** 快照：全服已加载区块总数。 */
+    public long getPapiLoadedChunks() {
+        return papiLoadedChunks;
+    }
+
+    /** 快照：全服实体总数。 */
+    public long getPapiEntities() {
+        return papiEntities;
+    }
+
+    /** 快照：插件任务降频倍率（1/2/4）。 */
+    public int getPapiRunInterval() {
+        return papiRunInterval;
+    }
+
+    /** 自适应模拟距离当前目标值（区块）；模块未启用时为 -1。 */
+    public int getSimDistanceTarget() {
+        return simDistanceTarget;
+    }
+
+    /** 由 {@link AdaptiveSimulationTask} 每轮写入当前模拟距离目标（全局区域线程）。 */
+    public void noteSimDistanceTarget(int target) {
+        simDistanceTarget = target;
     }
 
     // ---------- 预生成管理 ----------

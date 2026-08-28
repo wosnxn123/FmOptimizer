@@ -27,15 +27,18 @@ public final class AdaptiveSimulationTask {
 
     public void run() {
         PluginConfig c = plugin.cfg();
-        if (++runCount % Tps.runInterval(c.isDynamicPeriod()) != 0) {
-            return;
-        }
 
         double tps = Tps.tps1m();
         int min = c.getAdaptiveSimulationMin();
         int max = c.getAdaptiveSimulationMax();
         // TPS 20 → max；每掉 0.5 TPS 减 1 格；下限 min
         int target = Math.max(min, Math.min(max, max - (int) Math.round((20.0 - tps) * 2)));
+        // 目标值缓存为 volatile 快照，供 PlaceholderAPI 异步线程读取（在降频跳帧之前更新）。
+        plugin.noteSimDistanceTarget(target);
+
+        if (++runCount % Tps.runInterval(c.isDynamicPeriod()) != 0) {
+            return;
+        }
 
         for (Player player : Bukkit.getOnlinePlayers()) {
             // 玩家实体状态只能在其所属区域线程修改；
